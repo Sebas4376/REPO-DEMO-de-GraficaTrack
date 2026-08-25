@@ -27,6 +27,19 @@ The entire frontend is vanilla HTML/CSS/JavaScript — no framework, no build st
 
 ---
 
+## Try it Yourself
+
+**[Live Demo →](https://repo-demo-de-grafica-track.vercel.app/)**
+
+```
+Email:    demo@graficatrack.example
+Password: demo1234
+```
+
+This is a separate Supabase project seeded with fictional data only — feel free to create, edit, or delete orders while exploring.
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -55,57 +68,57 @@ The entire frontend is vanilla HTML/CSS/JavaScript — no framework, no build st
 ```mermaid
 erDiagram
     CLIENTES ||--o{ PEDIDOS : places
-    PEDIDOS ||--o| PEDIDOS_GRAFICA : extends
-    PEDIDOS ||--o| PEDIDOS_COMPETICION : extends
+    PEDIDOS ||--o| PEDIDOS_GRAFICA : "extends (if print job)"
+    PEDIDOS ||--o| PEDIDOS_COMPETICION : "extends (if competition job)"
     PEDIDOS ||--o{ COBROS : receives
     PEDIDOS ||--o{ PEDIDO_ITEMS : consumes
-    PEDIDO_ITEMS }o--|| MATERIALES : drawn_from
+    PEDIDO_ITEMS }o--|| MATERIALES : "drawn from"
 
     CLIENTES {
-        string id
-        string nombre
-        string telefono
+        uuid id PK
+        text nombre
+        text telefono
         boolean activo
     }
     PEDIDOS {
-        string id
-        string cliente_id
-        string categoria
-        string estado
+        uuid id PK
+        uuid cliente_id FK
+        enum categoria
+        enum estado
         date fecha_entrega
-        number total
-        number senia
+        numeric total
+        numeric senia
         boolean activo
     }
     PEDIDOS_GRAFICA {
-        string pedido_id
-        string tipo_trabajo
-        string material
-        string medidas
+        uuid pedido_id PK_FK
+        text tipo_trabajo
+        text material
+        text medidas
     }
     PEDIDOS_COMPETICION {
-        string pedido_id
-        string tipo_vehiculo
-        string subcategoria
-        string numero_auto
+        uuid pedido_id PK_FK
+        text tipo_vehiculo
+        text subcategoria
+        text numero_auto
     }
     COBROS {
-        string id
-        string pedido_id
-        number monto
+        uuid id PK
+        uuid pedido_id FK
+        numeric monto
         date fecha
     }
     MATERIALES {
-        string id
-        string nombre
-        number stock_actual
-        number stock_minimo
+        uuid id PK
+        text nombre
+        numeric stock_actual
+        numeric stock_minimo
     }
     PEDIDO_ITEMS {
-        string id
-        string pedido_id
-        string material_id
-        number cantidad_usada
+        uuid id PK
+        uuid pedido_id FK
+        uuid material_id FK
+        numeric cantidad_usada
     }
 ```
 
