@@ -1,0 +1,34 @@
+# ============================================================
+#  GraficaTrack Demo — .gitignore
+#  Blindado: cualquier archivo con credenciales reales
+#  queda excluido, incluso si alguien lo crea sin querer.
+# ============================================================
+
+# Credenciales locales — NUNCA se suben
+config.js
+.env
+.env.local
+.env.*.local
+
+# Por si alguien accidentalmente exporta un backup real
+*backup*.json
+*backup*.csv
+!sql/03_seed_data.sql
+
+# Sistemas operativos
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node (por si se agrega tooling en el futuro)
+node_modules/
+npm-debug.log*
+
+# Logs
+*.log

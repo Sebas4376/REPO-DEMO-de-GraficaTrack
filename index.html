@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GraficaTrack — Gestión de Pedidos</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════════════════
+       HEADER — stats globales de estado
+  ══════════════════════════════════════════════════════════ -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <span class="brand-icon">▣</span>
+        <div>
+          <h1 class="brand-title">GraficaTrack</h1>
+          <p class="brand-sub">Sistema de Gestión de Pedidos</p>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="stat-pill"><span class="dot pendiente"></span><span id="cntPendiente">0</span> Pendiente</div>
+        <div class="stat-pill"><span class="dot en-proceso"></span><span id="cntEnProceso">0</span> En Proceso</div>
+        <div class="stat-pill"><span class="dot listo"></span><span id="cntListo">0</span> Listo</div>
+        <!-- Ladrillo 4: alertas de fecha — oculto hasta que haya datos -->
+        <div class="stat-pill alerta-pill alerta-err" id="pillFechaHoy" style="display:none"
+             title="Pedidos que vencen hoy" onclick="aplicarFiltroAlerta('vence_hoy')">
+          <span class="dot-alerta parpadeo">!</span><span id="cntVenceHoy">0</span> Hoy
+        </div>
+        <div class="stat-pill alerta-pill alerta-warn" id="pillFechaProxima" style="display:none"
+             title="Vencen en 1-3 dias" onclick="aplicarFiltroAlerta('por_vencer')">
+          <span class="dot-alerta">&#9650;</span><span id="cntPorVencer">0</span> Proximos
+        </div>
+        <div class="stat-pill alerta-pill alerta-err" id="pillVencido" style="display:none"
+             title="Fecha de entrega superada" onclick="aplicarFiltroAlerta('vencido')">
+          <span class="dot-alerta">&#x2715;</span><span id="cntVencido">0</span> Vencidos
+        </div>
+        <!-- Ladrillo 4: alerta de stock bajo -->
+        <div class="stat-pill alerta-pill alerta-stock" id="pillStock" style="display:none"
+             title="Materiales con stock bajo" onclick="scrollAStock()">
+          <span class="dot-alerta">&#x2B21;</span><span id="cntStockBajo">0</span> Stock
+        </div>
+      </div>
+      <!-- Botón de Pánico: backup instantáneo de todos los datos -->
+      <button class="btn-panico" onclick="exportarBackup()" title="Exportar copia de seguridad completa">
+        &#x2913; Backup
+      </button>
+      <!-- Sprint 2: botón cerrar sesión — visible solo cuando hay sesión activa -->
+      <button class="btn-salir" id="btnSalir" style="display:none"
+        onclick="cerrarSesion()" title="Cerrar sesión">
+        &#x2192; Salir
+      </button>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════
+       PANTALLA DE LOGIN — Sprint 2
+       Visible cuando no hay sesión activa.
+       El <main> está oculto hasta que se confirme la sesión.
+  ══════════════════════════════════════════════════════════ -->
+  <section id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-icon" style="font-size:36px">▣</span>
+        <h2 class="login-titulo">GraficaTrack</h2>
+        <p class="login-sub">Ingresá tus credenciales para continuar</p>
+      </div>
+
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" placeholder="fran@taller.com"
+          autocomplete="email" autocapitalize="none"
+          onkeydown="if(event.key==='Enter') iniciarSesion()"/>
+      </div>
+
+      <div class="field">
+        <label for="loginPassword">Contraseña</label>
+        <input type="password" id="loginPassword" placeholder="••••••••"
+          autocomplete="current-password"
+          onkeydown="if(event.key==='Enter') iniciarSesion()"/>
+      </div>
+
+      <!-- Mensaje de error — oculto hasta que haya un error -->
+      <p class="login-error" id="loginError" style="display:none"></p>
+
+      <button class="btn btn-submit btn-login" id="btnLogin"
+        onclick="iniciarSesion()">
+        Ingresar
+      </button>
+    </div>
+  </section>
+
+  <main class="main" id="appMain" style="display:none">
+
+    <!-- ══════════════════════════════════════════════════
+         SECCIÓN 01 — FORMULARIO NUEVO PEDIDO
+    ════════════════════════════════════════════════════ -->
+    <section class="form-section">
+      <div class="section-label">
+        <span class="section-num">01</span>
+        <span>NUEVO PEDIDO</span>
+      </div>
+
+      <div class="form-card" id="formCard">
+        <input type="hidden" id="editId" value="" />
+
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="cliente">Cliente</label>
+            <input type="text" id="cliente" placeholder="Nombre del cliente" autocomplete="off"/>
+          </div>
+          <div class="field">
+            <label for="categoria">Categoría</label>
+            <select id="categoria" onchange="onCategoriaChange(this.value)">
+              <option value="grafica">Gráfica / Sublimación / Indumentaria</option>
+              <option value="competicion">Competición (Autos / Karts)</option>
+            </select>
+          </div>
+          <!-- Subcategoría: visible solo cuando categoria = competicion -->
+          <div class="field" id="campoSubcategoria" style="display:none">
+            <label for="subcategoria">Tipo Competición</label>
+            <select id="subcategoria">
+              <option value="real">Real (Autos / Karts)</option>
+              <option value="simracing">SimRacing (Simulador)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="detalle">Detalle del trabajo</label>
+          <textarea id="detalle" rows="2" placeholder="Descripción, materiales, medidas..."></textarea>
+        </div>
+
+        <div class="form-row four-col">
+          <div class="field">
+            <label for="total">Total ($)</label>
+            <input type="number" id="total" placeholder="0.00" min="0" step="0.01"/>
+          </div>
+          <div class="field">
+            <label for="senia">Seña ($)</label>
+            <input type="number" id="senia" placeholder="0.00" min="0" step="0.01"/>
+          </div>
+          <div class="field">
+            <label for="fechaEntrega">Entrega</label>
+            <input type="date" id="fechaEntrega"/>
+          </div>
+          <div class="field">
+            <label for="estado">Estado</label>
+            <select id="estado">
+              <option value="Presupuestado">Presupuestado</option>
+              <option value="Pendiente" selected>Pendiente</option>
+              <option value="En Proceso">En Proceso</option>
+              <option value="Listo">Listo</option>
+              <option value="Entregado">Entregado</option>
+              <option value="Cancelado">Cancelado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-cancel" id="cancelBtn" style="display:none" onclick="cancelEdit()">✕ Cancelar</button>
+          <button class="btn btn-submit" id="submitBtn" onclick="guardarPedido()">+ Agregar Pedido</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════
+         SECCIÓN 02 — TABLA OPERATIVA DE PEDIDOS
+    ════════════════════════════════════════════════════ -->
+    <section class="orders-section">
+      <div class="section-label">
+        <span class="section-num">02</span>
+        <span>PEDIDOS</span>
+      </div>
+
+      <!-- BARRA DE CONTROLES: buscador + filtros + paginación -->
+      <div class="controls-bar">
+
+        <!-- Buscador -->
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input
+            type="text"
+            id="inputBusqueda"
+            class="search-input"
+            placeholder="Buscar por cliente o trabajo..."
+            autocomplete="off"
+            oninput="onBusqueda(this.value)"
+          />
+          <button class="search-clear" id="btnLimpiarBusqueda" onclick="limpiarBusqueda()" title="Limpiar">✕</button>
+        </div>
+
+        <!-- Filtros de categoría -->
+        <div class="filter-group" id="filtrosCat">
+          <button class="filter-btn active" data-cat=""           onclick="setFiltroCategoria(this, '')">Todos</button>
+          <button class="filter-btn"        data-cat="grafica"    onclick="setFiltroCategoria(this, 'grafica')">◈ Gráfica</button>
+          <button class="filter-btn"        data-cat="competicion" onclick="setFiltroCategoria(this, 'competicion')">◉ Competición</button>
+          <button class="filter-btn"        data-sub="simracing"  onclick="setFiltroSimRacing(this)">△ SimRacing</button>
+        </div>
+
+        <!-- Filtro de estado -->
+        <select id="filtroEstado" class="filter-select" onchange="setFiltroEstado(this.value)">
+          <option value="">Todos los estados</option>
+          <option value="Presupuestado">Presupuestado</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="En Proceso">En Proceso</option>
+          <option value="Listo">Listo</option>
+          <option value="Entregado">Entregado</option>
+          <option value="Cancelado">Cancelado</option>
+        </select>
+
+        <!-- Filtro saldo pendiente -->
+        <button class="filter-btn" id="btnSoloDeuda" onclick="toggleFiltroDeuda()">$ Con saldo</button>
+
+      </div>
+
+      <!-- TABLA OPERATIVA -->
+      <div class="table-wrap">
+        <table class="op-table" id="tablaPedidos">
+          <thead>
+            <tr>
+              <th class="col-cliente">Cliente</th>
+              <th class="col-cat">Cat.</th>
+              <th class="col-detalle">Trabajo</th>
+              <th class="col-entrega">Entrega</th>
+              <th class="col-estado">Estado</th>
+              <th class="col-total">Total</th>
+              <th class="col-senia">Seña</th>
+              <th class="col-saldo">Saldo</th>
+              <th class="col-acciones">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPedidos">
+            <!-- filas generadas por app.js -->
+          </tbody>
+        </table>
+
+        <!-- Skeleton de carga -->
+        <div class="table-skeleton" id="tablaSkeleton">
+          <div class="sk-row"></div>
+          <div class="sk-row"></div>
+          <div class="sk-row"></div>
+          <div class="sk-row"></div>
+          <div class="sk-row"></div>
+        </div>
+
+        <!-- Estado vacío -->
+        <div class="empty-state" id="tablaVacia">
+          <span class="empty-icon">◫</span>
+          <p>Sin pedidos con los filtros aplicados</p>
+        </div>
+      </div>
+
+      <!-- PAGINACIÓN -->
+      <div class="paginacion" id="paginacion"></div>
+
+    </section>
+
+  <!-- ══════════════════════════════════════════════════
+       SECCIÓN 03 — INVENTARIO / STOCK  (Ladrillo 4)
+  ════════════════════════════════════════════════════ -->
+  <section class="stock-section" id="seccionStock">
+    <div class="section-label">
+      <span class="section-num">03</span>
+      <span>INVENTARIO DE MATERIALES</span>
+    </div>
+
+    <!-- Formulario de material -->
+    <div class="form-card" id="stockFormCard">
+      <input type="hidden" id="stockEditId" value="" />
+      <div class="form-row four-col">
+        <div class="field">
+          <label for="matNombre">Material</label>
+          <input type="text" id="matNombre" placeholder="Vinilo, tinta, tela..." autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="matUnidad">Unidad</label>
+          <select id="matUnidad">
+            <option value="unidad">Unidad</option>
+            <option value="m2">m&sup2;</option>
+            <option value="kg">kg</option>
+            <option value="ml">ml</option>
+            <option value="rollo">Rollo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="matStockActual">Stock actual</label>
+          <input type="number" id="matStockActual" placeholder="0" min="0" step="0.001"/>
+        </div>
+        <div class="field">
+          <label for="matStockMinimo">Stock m&iacute;nimo</label>
+          <input type="number" id="matStockMinimo" placeholder="0" min="0" step="0.001"/>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-cancel" id="stockCancelBtn" style="display:none" onclick="cancelEditStock()">&#x2715; Cancelar</button>
+        <button class="btn btn-submit" id="stockSubmitBtn" onclick="guardarMaterial()">+ Agregar Material</button>
+      </div>
+    </div>
+
+    <!-- Tabla de inventario -->
+    <div class="table-wrap" style="margin-top:14px">
+      <table class="op-table" id="tablaStock">
+        <thead>
+          <tr>
+            <th class="col-mat-nombre">Material</th>
+            <th class="col-mat-unidad">Unidad</th>
+            <th class="col-mat-stock">Stock actual</th>
+            <th class="col-mat-min">M&iacute;nimo</th>
+            <th class="col-mat-estado">Estado</th>
+            <th class="col-mat-acciones">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyStock"></tbody>
+      </table>
+      <div class="empty-state" id="stockVacio">
+        <span class="empty-icon">&#x25AB;</span>
+        <p>Sin materiales cargados</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       SECCIÓN 04 — CAJA DIARIA  (Ladrillo 5)
+  ════════════════════════════════════════════════════ -->
+  <section class="caja-section" id="seccionCaja">
+    <div class="section-label">
+      <span class="section-num">04</span>
+      <span>CAJA DIARIA</span>
+    </div>
+
+    <!-- Selector de fecha + botón -->
+    <div class="controls-bar" style="margin-bottom:14px">
+      <div class="field" style="flex-direction:row;align-items:center;gap:10px">
+        <label for="cajaFecha" style="white-space:nowrap;margin:0">Fecha</label>
+        <input type="date" id="cajaFecha" style="width:160px"/>
+      </div>
+      <button class="btn btn-submit" onclick="cargarCaja()" style="padding:8px 18px">
+        Consultar
+      </button>
+      <button class="btn btn-cancel" onclick="cargarCajaHoy()" style="padding:8px 18px">
+        Hoy
+      </button>
+    </div>
+
+    <!-- Tarjetas de resumen -->
+    <div class="caja-grid" id="cajaGrid">
+      <div class="caja-card">
+        <span class="caja-label">Pedidos ingresados</span>
+        <span class="caja-valor" id="cajaCntPedidos">—</span>
+      </div>
+      <div class="caja-card">
+        <span class="caja-label">Total facturado</span>
+        <span class="caja-valor" id="cajaTotalFacturado">—</span>
+      </div>
+      <div class="caja-card caja-card-hi">
+        <span class="caja-label">Señas cobradas</span>
+        <span class="caja-valor" id="cajaTotalSenias">—</span>
+      </div>
+      <div class="caja-card caja-card-hi">
+        <span class="caja-label">Cobros posteriores</span>
+        <span class="caja-valor" id="cajaCobrosPosteriores">—</span>
+      </div>
+      <div class="caja-card caja-card-total">
+        <span class="caja-label">Dinero real ingresado</span>
+        <span class="caja-valor" id="cajaDineroReal">—</span>
+      </div>
+      <div class="caja-card">
+        <span class="caja-label">Saldo pendiente total</span>
+        <span class="caja-valor caja-valor-warn" id="cajaSaldoPendiente">—</span>
+      </div>
+    </div>
+
+    <!-- Detalle de cobros del día -->
+    <div class="table-wrap" style="margin-top:14px" id="cajaTablaCobrosWrap">
+      <table class="op-table">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Trabajo</th>
+            <th style="text-align:right">Señas del día</th>
+            <th style="text-align:right">Cobros del día</th>
+            <th style="text-align:right">Saldo pendiente</th>
+            <th style="text-align:center">WA</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyCaja"></tbody>
+      </table>
+      <div class="empty-state" id="cajaVacio">
+        <span class="empty-icon">◫</span>
+        <p>Sin movimientos para esta fecha</p>
+      </div>
+    </div>
+  </section>
+
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODAL — confirmación de borrado
+  ════════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <p class="modal-title">¿Eliminar este pedido?</p>
+      <p class="modal-sub">Esta acción no se puede deshacer.</p>
+      <div class="modal-btns">
+        <button class="btn btn-cancel" onclick="cerrarModal()">Cancelar</button>
+        <button class="btn btn-danger" id="modalConfirmBtn">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!--
+    ORDEN DE CARGA — no modificar:
+    1. Supabase CDN  → expone window.supabase
+    2. config.js     → expone window.GRAFICATRACK_CONFIG
+    3. app.js        → consume ambos
+  -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
