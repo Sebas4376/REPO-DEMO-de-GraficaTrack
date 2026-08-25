@@ -55,57 +55,57 @@ The entire frontend is vanilla HTML/CSS/JavaScript — no framework, no build st
 ```mermaid
 erDiagram
     CLIENTES ||--o{ PEDIDOS : places
-    PEDIDOS ||--o| PEDIDOS_GRAFICA : "extends (if print job)"
-    PEDIDOS ||--o| PEDIDOS_COMPETICION : "extends (if competition job)"
+    PEDIDOS ||--o| PEDIDOS_GRAFICA : extends
+    PEDIDOS ||--o| PEDIDOS_COMPETICION : extends
     PEDIDOS ||--o{ COBROS : receives
     PEDIDOS ||--o{ PEDIDO_ITEMS : consumes
-    PEDIDO_ITEMS }o--|| MATERIALES : "drawn from"
+    PEDIDO_ITEMS }o--|| MATERIALES : drawn_from
 
     CLIENTES {
-        uuid id PK
-        text nombre
-        text telefono
+        string id
+        string nombre
+        string telefono
         boolean activo
     }
     PEDIDOS {
-        uuid id PK
-        uuid cliente_id FK
-        enum categoria
-        enum estado
+        string id
+        string cliente_id
+        string categoria
+        string estado
         date fecha_entrega
-        numeric total
-        numeric senia
+        number total
+        number senia
         boolean activo
     }
     PEDIDOS_GRAFICA {
-        uuid pedido_id PK_FK
-        text tipo_trabajo
-        text material
-        text medidas
+        string pedido_id
+        string tipo_trabajo
+        string material
+        string medidas
     }
     PEDIDOS_COMPETICION {
-        uuid pedido_id PK_FK
-        text tipo_vehiculo
-        text subcategoria
-        text numero_auto
+        string pedido_id
+        string tipo_vehiculo
+        string subcategoria
+        string numero_auto
     }
     COBROS {
-        uuid id PK
-        uuid pedido_id FK
-        numeric monto
+        string id
+        string pedido_id
+        number monto
         date fecha
     }
     MATERIALES {
-        uuid id PK
-        text nombre
-        numeric stock_actual
-        numeric stock_minimo
+        string id
+        string nombre
+        number stock_actual
+        number stock_minimo
     }
     PEDIDO_ITEMS {
-        uuid id PK
-        uuid pedido_id FK
-        uuid material_id FK
-        numeric cantidad_usada
+        string id
+        string pedido_id
+        string material_id
+        number cantidad_usada
     }
 ```
 
