@@ -2,13 +2,13 @@
 
 > Full-stack order management system for print shops and graphic design studios — real-time stock tracking, deposit-based order workflows, and daily cash reconciliation.
 
-[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](#)
+[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://repo-demo-de-grafica-track.vercel.app/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Vanilla JS](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&logoColor=black)](#)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase&logoColor=white)](#)
 [![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?logo=vercel)](#)
 
-**[Live Demo →](#)**
+**[Live Demo →](https://repo-demo-de-grafica-track.vercel.app/)**
 
 ---
 
